@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import sys
 import urllib.request
 from datetime import UTC, datetime
@@ -29,9 +30,14 @@ MAX_SHRINK_RATIO = 0.5
 
 
 def fetch_git_v4() -> list[ipaddress.IPv4Network]:
-    req = urllib.request.Request(
-        META_URL, headers={"Accept": "application/vnd.github+json"}
-    )
+    headers = {"Accept": "application/vnd.github+json"}
+    # Unauthenticated calls share a 60/hour limit per source IP, and a
+    # hosted runner's IP is shared with other jobs: the 2026-12-11 run got
+    # HTTP 403 rate limit exceeded. The workflow's token lifts it to 1000/hour.
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(META_URL, headers=headers)
     with urllib.request.urlopen(req, timeout=30) as resp:
         meta = json.load(resp)
     nets = []

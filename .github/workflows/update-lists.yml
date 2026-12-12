@@ -32,6 +32,8 @@ jobs:
           path: lists
 
       - name: Build list
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 src/scripts/build_list.py lists
 
       # status.json changes every run, so this commits daily. That keeps a
